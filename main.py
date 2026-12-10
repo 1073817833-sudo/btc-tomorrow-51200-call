@@ -26,6 +26,11 @@ CALL = (
     "drives it into the $51,570 realized-price wall."
 )
 
+# Reference price at writing time (BTC near $50,000 on Dec 10, 2026):
+# the named close must sit within 20% of it, so a typo'd level fails
+# loudly instead of being submitted.
+REFERENCE_PRICE = 50000.0
+
 
 def check_call(call):
     """Enforce the competition's shape rules before anything is written."""
@@ -37,8 +42,12 @@ def check_call(call):
         raise ValueError("call must end with a full stop")
     if "$" not in call or "tomorrow" not in call:
         raise ValueError("call must name an exact price and the day")
-    if not re.search(r"\$\d+,\d{3}\b", call):
+    match = re.search(r"\$(\d+),(\d{3})\b", call)
+    if not match:
         raise ValueError("call must name an exact price with cents")
+    price = float(match.group(1) + match.group(2))
+    if abs(price - REFERENCE_PRICE) > 0.20 * REFERENCE_PRICE:
+        raise ValueError("call price is implausibly far from the reference")
     return call
 
 
